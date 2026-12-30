@@ -1,7 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 umask 077
-exec 9>/profile/.writer
+profile=${PROFILE_DIR:-/profile}
+exec 9>"$profile/.writer"
 flock -n 9 || exit 75
 export XAUTHORITY=$(mktemp)
 xauth add "$DISPLAY" . "$(mcookie)"
@@ -10,8 +11,8 @@ for i in {1..60}; do xdpyinfo >/dev/null 2>&1 && break; sleep .2; done
 xdpyinfo >/dev/null
 openbox >/dev/null 2>&1 &
 x11vnc -display "$DISPLAY" -auth "$XAUTHORITY" -listen 127.0.0.1 -no6 -rfbport 5900 -forever -nopw -noxdamage -nosel >/dev/null 2>&1 &
-"${BROWSER_BIN:-/usr/bin/chromium}" --user-data-dir=/profile/data --no-first-run --no-default-browser-check \
+"${BROWSER_BIN:-/usr/bin/chromium}" --user-data-dir="$profile/data" --no-first-run --no-default-browser-check \
  --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 about:blank >/dev/null 2>&1 &
-python3 /opt/browser/app.py &
+python3 "$(dirname "$0")/app.py" &
 wait -n -p exited || echo "Desktop component exited: $exited"
 exit 1
