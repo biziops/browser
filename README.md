@@ -15,3 +15,7 @@ Keep port 8080 private. Serve over a trusted TLS identity gateway that strips cl
 * Run tests with Python 3.12 and aiohttp using `python -m unittest`.
 
 No tenant data, account lists or credentials belong in this repository. Apache-2.0 covers the application. System packages retain their upstream licenses.
+
+## Kubernetes preview
+
+[deploy/browser.json](deploy/browser.json) defines a private ClusterIP, a single Recreate deployment and a new 2 GiB claim using the default storage class. Install in an isolated namespace with a writable volume for UID 1000, sandbox support and pull access to the pinned package. No routes, secrets or public ingress are bundled. The preview intentionally disables operator and agent access until configured. Treat the volume as sensitive, retain it on shutdown, and back it up separately before upgrades.
