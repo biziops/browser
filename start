@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export DISPLAY=${DISPLAY:-:9}
 umask 077
 profile=${PROFILE_DIR:-/profile}
 exec 9>"$profile/.writer"
