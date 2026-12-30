@@ -19,3 +19,5 @@ No tenant data, account lists or credentials belong in this repository. Apache-2
 ## Kubernetes preview
 
 [deploy/browser.json](deploy/browser.json) defines a private ClusterIP, a single Recreate deployment and a new 2 GiB claim using the default storage class. Install in an isolated namespace with a writable volume for UID 1000, sandbox support and pull access to the pinned package. No routes, secrets or public ingress are bundled. The preview intentionally disables operator and agent access until configured. Treat the volume as sensitive, retain it on shutdown, and back it up separately before upgrades.
+
+The default Docker security policy on some hosts denies Linux user namespaces. A successful image build does not prove sandbox support. Check `unshare -Urnpf true` as the runtime user under the intended isolation policy before onboarding any account. If unavailable, choose a compatible isolated runtime. Keep the Chrome sandbox enabled. The GitHub desktop test uses stock Chrome in a disposable VM and checks same-domain window selection through MCP. It does not validate a target cluster or persistent login.
