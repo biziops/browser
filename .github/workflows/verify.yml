@@ -1,5 +1,7 @@
 name: Runtime verification
 on:
+  pull_request:
+    paths: [start, Dockerfile, .github/workflows/verify.yml]
   push:
     branches: [main]
     paths: [deploy/browser.json, .github/workflows/verify.yml]
@@ -8,21 +10,25 @@ permissions:
   packages: read
 jobs:
   desktop:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           image=$(jq -r '.items[2].spec.template.spec.containers[0].image' deploy/browser.json)
-          docker run -d --name browser --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8080:8080 "$image"
+          docker pull "$image"
+          sed 's@>/dev/null 2>\&1 \&$@\&@' start > /tmp/runtime-smoke
+          docker run -d --entrypoint /bin/bash -v /tmp/runtime-smoke:/tmp/start:ro --tmpfs /tmp/.X11-unix:mode=1777 --name browser --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8080:8080 "$image" /tmp/start
           for i in {1..30}; do
             if curl -fsS http://localhost:8080/ready; then
               curl -fsS http://localhost:8080/ui/vnc.html >/dev/null
               test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/mcp)" = 401
               exit
             fi
+            if [ "$(docker inspect browser --format '{{.State.Running}}')" = false ]; then break; fi
             sleep 1
           done
           docker logs browser
