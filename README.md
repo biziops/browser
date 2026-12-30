@@ -1,2 +1,17 @@
-# browser
-Self-hosted browser workspaces for people and AI agents
+# BiziOps Browser
+
+A self-hosted single-profile desktop with window selection over MCP and human takeover over noVNC. Early preview. Each instance runs Chromium, Xvfb and Openbox as UID 1000. Supply a compatible Chrome binary via BROWSER_BIN in a derived image if licensed separately.
+
+Build with `docker build -t browser .`. Mount a dedicated writable volume at /profile. Use one replica, Recreate updates and a runtime supporting the Chromium sandbox. Never share a live profile. Browser data persists, but in-memory window assignments reset on restart. Sites decide whether sessions expire.
+
+## Private deployment
+
+Keep port 8080 private. Serve over a trusted TLS identity gateway that strips client Authorization headers and injects distinct secrets for authenticated roles. Never expose the local display or debugging ports. Use network policy to deny access to untrusted destinations and internal resources. The desktop operator can access the full browser identity.
+
+* Set DESTINATIONS to a JSON object such as `{"docs":"https://example.org/"}`. This controls launch shortcuts, not subsequent browsing or redirects.
+* Set AGENT_TOKEN via a secret reference. POST authenticated JSON-RPC to /mcp (Bearer, 32+ random characters). The only tool is open_workspace with a name argument. No arbitrary script, password, cookie, or form submission tools.
+* Use a different OPERATOR_TOKEN and set OPERATOR_ORIGIN to the exact HTTPS console origin. Serve /ui/vnc.html?path=desktop&autoconnect=true on that origin. The gateway injects the operator token for the /desktop WebSocket. While connected, agent opens are rejected.
+* Missing credentials disable the corresponding API. GET /ready checks CDP and VNC, not website login.
+* Run tests with Python 3.12 and aiohttp using `python -m unittest`.
+
+No tenant data, account lists or credentials belong in this repository. Apache-2.0 covers the application. System packages retain their upstream licenses.
