@@ -1,0 +1,131 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolumeClaim",
+      "metadata": {
+        "name": "browser"
+      },
+      "spec": {
+        "accessModes": [
+          "ReadWriteOnce"
+        ],
+        "resources": {
+          "requests": {
+            "storage": "2Gi"
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "browser"
+      },
+      "spec": {
+        "type": "ClusterIP",
+        "selector": {
+          "app": "browser"
+        },
+        "ports": [
+          {
+            "name": "http",
+            "port": 8080,
+            "targetPort": 8080
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "browser"
+      },
+      "spec": {
+        "replicas": 1,
+        "strategy": {
+          "type": "Recreate"
+        },
+        "selector": {
+          "matchLabels": {
+            "app": "browser"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "browser"
+            }
+          },
+          "spec": {
+            "automountServiceAccountToken": false,
+            "securityContext": {
+              "fsGroup": 1000,
+              "seccompProfile": {
+                "type": "RuntimeDefault"
+              }
+            },
+            "volumes": [
+              {
+                "name": "profile",
+                "persistentVolumeClaim": {
+                  "claimName": "browser"
+                }
+              }
+            ],
+            "containers": [
+              {
+                "name": "browser",
+                "image": "ghcr.io/biziops/browser@sha256:6b88789c89b1b2a2caf5cfd9d9aa8245d17816bcbe69dbc810244ac53aec93e2",
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "securityContext": {
+                  "runAsNonRoot": true,
+                  "runAsUser": 1000,
+                  "runAsGroup": 1000,
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "profile",
+                    "mountPath": "/profile"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "250m",
+                    "memory": "512Mi"
+                  },
+                  "limits": {
+                    "cpu": "2",
+                    "memory": "2Gi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "port": 8080,
+                    "path": "/ready"
+                  },
+                  "periodSeconds": 10,
+                  "timeoutSeconds": 4
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+name: Runtime verification
+on:
+  push:
+    branches: [main]
+    paths: [deploy/browser.json, .github/workflows/verify.yml]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          image=$(jq -r '.items[2].spec.template.spec.containers[0].image' deploy/browser.json)
+          docker run -d --name browser --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8080:8080 "$image"
+          for i in {1..30}; do
+            if curl -fsS http://localhost:8080/ready; then
+              curl -fsS http://localhost:8080/ui/vnc.html >/dev/null
+              test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/mcp)" = 401
+              exit
+            fi
+            sleep 1
+          done
+          docker logs browser
+          docker inspect browser --format '{{.State.ExitCode}}'
+          exit 1
