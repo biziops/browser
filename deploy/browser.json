@@ -80,7 +80,7 @@
             "containers": [
               {
                 "name": "browser",
-                "image": "ghcr.io/biziops/browser@sha256:6b88789c89b1b2a2caf5cfd9d9aa8245d17816bcbe69dbc810244ac53aec93e2",
+                "image": "ghcr.io/biziops/browser@sha256:a67d0ad7c360d5bd20d227fdfe668851b3518c74620111861f94b48e82244740",
                 "ports": [
                   {
                     "containerPort": 8080
